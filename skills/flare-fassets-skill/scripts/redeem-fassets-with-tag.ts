@@ -34,7 +34,7 @@
  *
  * Usage: npx ts-node scripts/redeem-fassets-with-tag.ts
  *
- * See: https://dev.flare.network/fassets/developer-guides/fassets-redeem-with-tag
+ * See: https://dev.flare.network/fassets/developer-guides/fassets-redeem-amount#xrpl-destination-tag
  */
 
 import { Contract, JsonRpcProvider, Wallet } from "ethers";

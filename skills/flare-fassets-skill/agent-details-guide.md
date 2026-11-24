@@ -2,7 +2,7 @@
 
 How to retrieve FAssets agent information — name, description, logo, and terms of use — using the `AgentOwnerRegistry` smart contract.
 
-**Source:** [dev.flare.network/fassets/developer-guides/fassets-agent-details](https://dev.flare.network/fassets/developer-guides/fassets-agent-details)
+**Source:** [Work with FAssets Agents — Read agent details](https://dev.flare.network/fassets/developer-guides/fassets-agents#read-agent-details)
 
 ## What Agent Details Are
 

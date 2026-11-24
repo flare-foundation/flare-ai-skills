@@ -19,7 +19,7 @@
  * Usage: npx ts-node scripts/redeem-fassets.ts
  * Or with Hardhat: yarn hardhat run scripts/redeem-fassets.ts --network coston2
  *
- * See: https://dev.flare.network/fassets/developer-guides/fassets-redeem
+ * See: https://dev.flare.network/fassets/developer-guides/fassets-redeem-amount
  */
 
 import { Contract, JsonRpcProvider, Wallet } from "ethers";

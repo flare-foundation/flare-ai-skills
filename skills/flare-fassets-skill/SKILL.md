@@ -39,13 +39,13 @@ All transaction signing, key management, and on-chain execution must occur exclu
 
 FAssets is a **trustless, over-collateralized bridge** connecting non–smart-contract networks (XRP Ledger, Bitcoin, DOGE) to Flare.
 
-It creates **wrapped ERC-20 tokens** (FAssets) such as FXRP, FBTC, FDOGE that can be used in Flare DeFi or redeemed for the underlying asset.
+It creates **wrapped ERC-20 tokens** (FAssets) that can be used in Flare DeFi or redeemed for the underlying asset. **FXRP is the live FAsset**; the same model is designed for BTC, DOGE, etc. FAssets run on Flare Mainnet (14) and Coston2 (114) — build on Coston2, deploy on Flare — and also on Songbird (19, canary) and Coston (16, Songbird's testnet); parameters can differ per network ([FAssets on Songbird and Coston](https://dev.flare.network/fassets/songbird)).
 
 **Powered by:**
 - **FTSO (Flare Time Series Oracle):** decentralized price feeds
 - **FDC (Flare Data Connector):** verifies off-chain actions (e.g. payments on other chains)
 
-**Collateral:** Stablecoin and native FLR.
+**Collateral (two kinds):** **vault collateral** — a governance-approved stablecoin locked by the agent (USDT for FXRP on Flare); **pool collateral** — FLR on Flare / SGB on Songbird, from the agent and collateral providers.
 
 Agents and a community collateral pool provide over-collateralization.
 
@@ -95,7 +95,7 @@ FXRP is also deployed as a LayerZero **Omnichain Fungible Token (OFT)**, letting
 |------|-----------------|
 | **Agents** | Hold underlying assets, provide collateral, redeem for users. Verified via governance. Use *work* (hot) and *management* (cold) addresses. Must meet **backing factor**. |
 | **Users** | Mint (deposit underlying → get FAssets) or redeem (burn FAssets → get underlying). No restrictions. |
-| **Collateral providers** | Lock FLR in an agent's pool; earn share of minting fees. |
+| **Collateral providers** | Lock FLR in an agent's pool; earn share of minting fees on self-mint / archived collateral-reservation mints (public Core Vault mint fees do **not** enter the pool). |
 | **Liquidators** | Burn FAssets for collateral when agent collateral falls below minimum; earn rewards. |
 | **Challengers** | Submit proof of agent violations; earn from vault on successful challenge. Full liquidation stops agent from new minting. |
 
@@ -111,13 +111,12 @@ Minting requires only a **single XRPL payment** to the Core Vault address. No co
 2. Send the XRPL **payment** to the Core Vault address (`AssetManager.directMintingPaymentAddress()`).
 3. An **executor** calls `executeDirectMinting` (or `executeDirectMintingWithData` for smart-account hash-commitment memos) on Flare to finalize → FXRP is minted to the recipient.
 
-**Fees:** Percentage-based minting fee (with a minimum floor) + a flat executor fee, both deducted from the payment. If the payment only covers the minting fee, the executor receives nothing; if it is below the minimum minting fee, no FAssets are minted and the entire payment goes to the fee receiver. Rate limits (hourly/daily caps, large-mint delays) throttle but do not reject mints; only the FAsset-wide minting cap (`mintingCapAMG`) rejects (reverts `MintingCapExceeded`).
+**Fees:** Percentage-based minting fee (with a minimum floor) + a flat executor fee, both deducted from the payment. The minting fee is minted as FXRP to `getDirectMintingFeeReceiver()` and the executor fee as FXRP to the executor; the XRP stays in the Core Vault — **agents and collateral pools receive nothing** from public mints (live values: `getDirectMintingFeeBIPS`, `getDirectMintingMinimumFeeUBA`, `getDirectMintingExecutorFeeUBA` on [FXRP Operational Parameters](https://dev.flare.network/fxrp/parameters#minting-fees)). Public minting creates **no redemption ticket** and assigns the FXRP to no agent. If the payment only covers the minting fee, the executor receives nothing; if it is below the minimum minting fee, no FAssets are minted and the entire payment goes to the fee receiver. Rate limits (hourly/daily caps, large-mint delays) throttle but do not reject mints; only the FAsset-wide minting cap (`mintingCapAMG`) rejects (reverts `MintingCapExceeded`).
 
 **Skill guide:** [direct-minting-guide.md](direct-minting-guide.md)
 
 **Developer guides (TypeScript/viem, `flare-viem-starter`):**
-- [Mint FXRP](https://dev.flare.network/fassets/developer-guides/fassets-mint) — memo-based path (32-byte memo with `0x4642505266410018` prefix + recipient)
-- [Mint FXRP with Tag](https://dev.flare.network/fassets/developer-guides/fassets-mint-tag) — destination-tag path (reserve via `MintingTagManager`, bind recipient, reuse for subsequent payments)
+- [Mint FXRP](https://dev.flare.network/fassets/developer-guides/fassets-mint) — one guide, two tabs: [Memo](https://dev.flare.network/fassets/developer-guides/fassets-mint#memo) (32-byte memo with `0x4642505266410018` prefix + recipient; one-off mints) and [Minting tag](https://dev.flare.network/fassets/developer-guides/fassets-mint#minting-tag) (reserve via `MintingTagManager`, bind recipient, reuse for repeat mints), plus [Transfer a minting tag](https://dev.flare.network/fassets/developer-guides/fassets-mint#transfer-a-minting-tag). A **minting tag** (ERC-721 id = XRPL destination tag on the Core Vault payment) is unrelated to the XRPL destination tag used by `redeemWithTag`.
 
 ### Self-Minting (Agents)
 
@@ -131,12 +130,18 @@ Users redeem FAssets for the original underlying asset at any time (flow is requ
 - **Agent fee** (global `redemptionFeeBIPS`, now **0.18%** for XRP, was 0.2%): taken from what remains, stored as `underlyingFeeUBA`; the agent pays `valueUBA − feeUBA` and keeps the rest. On payment confirmation the agent's own `redemptionPoolFeeShareBIPS` of it is minted as FAssets into its collateral pool (`RedemptionPoolFeeMinted`).
 - On `RedemptionRequested`, `valueUBA` is the amount **after** the system fee and `feeUBA` is the agent fee. `_amountUBA` passed to `redeemAmount`/`redeemWithTag` is what gets burned, not what is received.
 
-**Redeem by Amount:** `redeemAmount(amountUBA, ...)` redeems an arbitrary amount in UBA (not whole lots). Validate against `minimumRedeemAmountUBA()`; partial fulfillment emits `RedemptionAmountIncomplete`. Developer guide (TypeScript/viem): [Redeem FXRP by Amount](https://dev.flare.network/fassets/developer-guides/fassets-redeem-amount).
+**Redeem by Amount:** `redeemAmount(amountUBA, ...)` redeems an arbitrary amount in UBA (not whole lots). Validate against `minimumRedeemAmountUBA()`; partial fulfillment emits `RedemptionAmountIncomplete`. Developer guide (TypeScript/viem): [Redeem FXRP](https://dev.flare.network/fassets/developer-guides/fassets-redeem-amount) (single guide — "Any amount" and "XRPL destination tag" tabs; the old lot-based `fassets-redeem` guide was removed and redirects here).
 
-**Redeem with Tag (XRP):** `redeemWithTag` lets redeemers specify an XRP destination tag, enabling redemption to exchange addresses that require one. Confirmed via `confirmXRPRedemptionPayment`; defaults via `xrpRedemptionPaymentDefault`. Gated by `redeemWithTagSupported` flag. Developer guide (TypeScript/viem): [Redeem FXRP with Tag](https://dev.flare.network/fassets/developer-guides/fassets-redeem-with-tag).
+**Redeem with Tag (XRP):** `redeemWithTag` lets redeemers specify an XRP destination tag, enabling redemption to exchange addresses that require one. Confirmed via `confirmXRPRedemptionPayment`; defaults via `xrpRedemptionPaymentDefault`. Gated by `redeemWithTagSupported` flag. The tag is a 32-bit XRPL payout tag — **not** a `MintingTagManager` minting tag. Developer guide (TypeScript/viem): [Redeem FXRP — XRPL destination tag](https://dev.flare.network/fassets/developer-guides/fassets-redeem-amount#xrpl-destination-tag).
+
+**Redemption tickets (what backs the queue):** a ticket records an amount of underlying + the agent vault backing it. Tickets are created only by **agent self-mint**, the **archived collateral-reservation mint**, and **`confirmReturnFromCoreVault`** (underlying is back under the agent). Public Core Vault mints create none. The queue is FIFO; a redeem request consumes tickets from the front. When the agent later proves its payout, that proof **closes the request** (releases vault + pool collateral, updates underlying balance, emits `RedemptionPerformed`) — it does **not** create a ticket; FAssets were already burned at request time. The agent presents the proof first; after its confirmation window anyone (e.g. an executor) may.
+
+**How Core-Vault-minted FXRP is redeemed** ([docs](https://dev.flare.network/fassets/redemption#how-core-vault-fxrp-is-redeemed)):
+- **Agent queue** (default): `redeem` / `redeemAmount` / `redeemWithTag` burn FXRP and take tickets from the queue; each ticket's agent pays from its own XRPL address. If that agent's XRP sits in the Core Vault, it first `requestReturnFromCoreVault` (locks collateral), then `confirmReturnFromCoreVault` — which creates the ticket later redemptions consume.
+- **Direct redeem:** an XRPL address on the Core Vault manager's governance allow-list (KYC) calls `redeemFromCoreVault`; FXRP is burned and the Core Vault pays XRP directly. No agent ticket; subject to the vault minimum; slower than an agent payout.
 
 ### Core Vault (CV)
-Per-asset vault that improves capital efficiency: agents can deposit underlying into the CV to free collateral.
+Per-asset multisig vault with three roles ([docs](https://dev.flare.network/fassets/core-vault#roles)): (1) **public FXRP mint** — minters pay XRP to `directMintingPaymentAddress()`, executor calls `executeDirectMinting`; (2) **agent deposit and return** — agents deposit underlying to free collateral, later request it back; (3) **direct redemption** — optional, KYC-approved, minimum amount (`redeemFromCoreVault`).
 
 Multisig on the underlying network; governance can pause.
 
@@ -201,7 +206,7 @@ The standard single-transaction minting path (formerly "direct minting"). No col
 - `assetMintingGranularityUBA()` — granularity to convert AMG units to UBA
 - `getDirectMintingLargeMintingThresholdUBA()`, `getDirectMintingLargeMintingDelaySeconds()` — a mint **at or above** the threshold (`>=`) is large: it takes its own branch, is always delayed (even with zero delay it needs a second `executeDirectMinting`), skips the hourly/daily windows, and consumes no window capacity
 - `getSettings().mintingCapAMG` — FAsset-wide cap checked and reserved **before** the rate limits: `totalReservedCollateralAMG + toAmg(totalSupply) + amountAmg <= mintingCapAMG`, else **revert** `MintingCapExceeded` (`0` disables). Reserved capacity has no getter, so off-chain `mintingCap − totalSupply` is an upper bound
-Watch for `DirectMintingDelayed` (hourly/daily) or `LargeDirectMintingDelayed` (large-mint) events — the two are mutually exclusive; below the threshold the binding window is whichever of hourly/daily pushes `executionAllowedAt` further. Window boundaries are inclusive too: a mint landing exactly on a window cap is delayed. A delayed retry with the same FDC proof is not re-evaluated against the cap or limiters; calling before `executionAllowedAt` reverts `DirectMintingStillDelayed`. Query `directMintingDelayState(transactionId)` for current state, and call `markUnblockedDirectMintingAllowed(transactionId)` after a governance unblock (`DirectMintingsUnblocked`) to reset the executor exclusive window. Developer guide: [Check Minting Limits](https://dev.flare.network/fassets/developer-guides/fassets-mint-limits). Full troubleshooting: [Minting Troubleshooting](https://dev.flare.network/fassets/troubleshooting/minting-troubleshooting)
+Watch for `DirectMintingDelayed` (hourly/daily) or `LargeDirectMintingDelayed` (large-mint) events — the two are mutually exclusive; below the threshold the binding window is whichever of hourly/daily pushes `executionAllowedAt` further. Window boundaries are inclusive too: a mint landing exactly on a window cap is delayed. A delayed retry with the same FDC proof is not re-evaluated against the cap or limiters; calling before `executionAllowedAt` reverts `DirectMintingStillDelayed`. Query `directMintingDelayState(transactionId)` for current state, and call `markUnblockedDirectMintingAllowed(transactionId)` after a governance unblock (`DirectMintingsUnblocked`) to reset the executor exclusive window. Developer guide: [Check FXRP Minting Limits](https://dev.flare.network/fassets/developer-guides/fassets-mint-limits). Full troubleshooting: [Minting Troubleshooting](https://dev.flare.network/fassets/troubleshooting/minting-troubleshooting)
 
 **MintingTagManager** (access via `AssetManager.getMintingTagManager()`):
 - `reserve()` — payable; reserves a tag NFT, returns tag ID
@@ -212,7 +217,7 @@ Watch for `DirectMintingDelayed` (hourly/daily) or `LargeDirectMintingDelayed` (
 - `mintingRecipient(tagId)` — returns current recipient
 - `allowedExecutor(tagId)` — returns active executor (`address(0)` = anyone)
 - `setAllowedExecutor(tagId, executor)` — owner only; restricts execution to `executor` (10-min cooldown; cleared on `transfer`)
-- `transferFrom(from, to, tagId)` — ERC-721 transfer; resets recipient to new owner, clears allowed executor, tag ID unchanged. Use to rotate custody or hand a tag to another account. Developer guide: [Transfer a Minting Tag](https://dev.flare.network/fassets/developer-guides/fassets-mint-tag-transfer)
+- `transferFrom(from, to, tagId)` — ERC-721 transfer; resets recipient to new owner, clears allowed executor, tag ID unchanged. Use to rotate custody or hand a tag to another account. Developer guide: [Transfer a minting tag](https://dev.flare.network/fassets/developer-guides/fassets-mint#transfer-a-minting-tag)
 
 **Skill guide:** [direct-minting-guide.md](direct-minting-guide.md)
 
@@ -237,7 +242,7 @@ Prefer agents with status NORMAL.
 
 ### Read FAssets Settings
 
-FAssets operational parameters (lot size, asset decimals, collateral ratios, fees, thresholds) are read from the **AssetManager** via `getSettings()`. Two official approaches:
+FAssets operational parameters (asset decimals, lot size, collateral ratios, fees, thresholds) are read from the **AssetManager** via `getSettings()`. One official guide, [Read FAssets Settings](https://dev.flare.network/fassets/developer-guides/fassets-settings), with **TypeScript** and **Solidity** tabs (the old separate Solidity / Node.js guides redirect to `#solidity` / `#typescript`). The current guide reads `assetDecimals` (+ XRP/USD from FTSO) and no longer computes lot size — lots don't matter for public minting or `redeemAmount`; `lotSizeAMG` is still in `getSettings()` for legacy `redeem(lots)` / collateral-reservation paths.
 
 #### Solidity (Hardhat)
 
@@ -263,7 +268,7 @@ FAssetsSettings deployed to: 0x40deEaA76224Ca9439D4e1c86F827Be829b89D9E
 Lot size: 20000000 | Decimals: 6 | Lot size in XRP: 20
 ```
 
-**Guide:** [Read FAssets Settings (Solidity)](https://dev.flare.network/fassets/developer-guides/fassets-settings-solidity)
+**Guide:** [Read FAssets Settings — Solidity](https://dev.flare.network/fassets/developer-guides/fassets-settings#solidity) (helper `FAssetsAssetManagerSettings.sol` → `getAssetDecimals()`)
 
 #### Node.js (TypeScript + viem)
 
@@ -284,7 +289,7 @@ Key steps:
 
 Expected output (example): Lot Size: 10 FXRP · XRP/USD: ~2.84 · Lot value: ~$28.44
 
-**Guide:** [Read FAssets Settings (Node.js)](https://dev.flare.network/fassets/developer-guides/fassets-settings-node)
+**Guide:** [Read FAssets Settings — TypeScript](https://dev.flare.network/fassets/developer-guides/fassets-settings#typescript)
 
 **Skill script:** [scripts/get-fassets-settings.ts](scripts/get-fassets-settings.ts) — reads lot size, decimals, and XRP/USD price (uses ethers; for new projects prefer viem + `@flarenetwork/flare-wagmi-periphery-package` as shown in the Node.js guide above).
 
@@ -292,7 +297,7 @@ Expected output (example): Lot Size: 10 FXRP · XRP/USD: ~2.84 · Lot value: ~$2
 
 Request redemption (burn FAssets on Flare); the chosen agent pays out the underlying asset on the underlying chain.
 
-See [FAssets Redemption](https://dev.flare.network/fassets/redemption) and [Redeem FAssets](https://dev.flare.network/fassets/developer-guides/fassets-redeem) for the full flow (redemption request, queue, agent payout, optional swap-and-redeem / auto-redeem).
+See [FAssets Redemption](https://dev.flare.network/fassets/redemption) and [Redeem FXRP](https://dev.flare.network/fassets/developer-guides/fassets-redeem-amount) for the full flow (redemption request, queue, agent payout, optional swap-and-redeem / auto-redeem).
 
 **Prerequisites (from Flare docs):** Flare Hardhat Starter Kit, `@flarenetwork/flare-periphery-contracts`, and for XRP payments the `xrpl` package.
 
@@ -302,7 +307,7 @@ FXRP supports **gasless (meta-transaction) transfers** via EIP-712 signed paymen
 
 **Skill guide:** [agent-details-guide.md](agent-details-guide.md) — read agent name, description, icon URL, and terms of use from `AgentOwnerRegistry`.
 
-**Guide:** [Read FAssets Agent Details](https://dev.flare.network/fassets/developer-guides/fassets-agent-details)
+**Guide:** [Work with FAssets Agents](https://dev.flare.network/fassets/developer-guides/fassets-agents) — [list agents](https://dev.flare.network/fassets/developer-guides/fassets-agents#list-agents) (`getAllAgents` / `getAvailableAgentsList` / `getAvailableAgentsDetailedList`, `_start` inclusive, `_end` exclusive, page via `_totalLength`) and [read agent details](https://dev.flare.network/fassets/developer-guides/fassets-agents#read-agent-details). Public Core Vault minting never asks users to pick an agent; agent lists are for agent UIs, monitoring, and the archived flow.
 
 **Skill guide:** [gasless-payments-guide.md](gasless-payments-guide.md) — full walkthrough (architecture, `GaslessPaymentForwarder` contract, relayer service, replay protection, one-time approval setup).
 

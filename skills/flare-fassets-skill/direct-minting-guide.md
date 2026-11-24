@@ -5,7 +5,7 @@ Direct minting enables users to create FAssets (currently FXRP) through a **sing
 **Sources:**
 - [FAssets Minting (concept)](https://dev.flare.network/fassets/minting)
 - [Direct Mint FXRP (developer guide — memo)](https://dev.flare.network/fassets/developer-guides/fassets-mint) — TypeScript/viem walkthrough using a 32-byte memo
-- [Direct Mint FXRP with Tag (developer guide — destination tag)](https://dev.flare.network/fassets/developer-guides/fassets-mint-tag) — TypeScript/viem walkthrough using `MintingTagManager`
+- [Mint FXRP — Minting tag (developer guide)](https://dev.flare.network/fassets/developer-guides/fassets-mint#minting-tag) — TypeScript/viem walkthrough using `MintingTagManager`
 
 ## How It Differs from Standard Minting
 
@@ -74,7 +74,7 @@ AssetManager.getDirectMintingFeeReceiver()      // address receiving minting fee
 AssetManager.getMintingTagManager()
 ```
 
-**Developer guide (TypeScript/viem):** [Direct Mint FXRP with Tag](https://dev.flare.network/fassets/developer-guides/fassets-mint-tag) — end-to-end example from `flare-viem-starter`: reserve tag, bind recipient, send XRP payment with the destination tag, wait for `DirectMintingExecuted`. Dependencies: `xrpl`, `viem`, `@flarenetwork/flare-wagmi-periphery-package`.
+**Developer guide (TypeScript/viem):** [Mint FXRP — Minting tag](https://dev.flare.network/fassets/developer-guides/fassets-mint#minting-tag) — end-to-end example from `flare-viem-starter`: reserve tag, bind recipient, send XRP payment with the destination tag, wait for `DirectMintingExecuted`. Dependencies: `xrpl`, `viem`, `@flarenetwork/flare-wagmi-periphery-package`.
 
 **Skill script (ethers + xrpl):** [scripts/direct-mint-fxrp-tag.ts](scripts/direct-mint-fxrp-tag.ts) — reserves a tag (or reuses one via `EXISTING_TAG_ID`), binds recipient, then submits the XRPL Payment with `DestinationTag`. Dry-run by default.
 

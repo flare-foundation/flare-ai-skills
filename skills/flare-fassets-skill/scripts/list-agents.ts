@@ -18,7 +18,7 @@
  * Usage: npx ts-node scripts/list-agents.ts
  * Or with Hardhat: yarn hardhat run scripts/list-agents.ts --network coston2
  *
- * See: https://dev.flare.network/fassets/developer-guides/fassets-list-agents
+ * See: https://dev.flare.network/fassets/developer-guides/fassets-agents#list-agents
  */
 
 import { Contract, JsonRpcProvider } from "ethers";

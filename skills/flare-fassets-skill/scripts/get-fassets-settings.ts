@@ -17,7 +17,7 @@
  * Usage: npx ts-node scripts/get-fassets-settings.ts
  * Or with Hardhat: yarn hardhat run scripts/get-fassets-settings.ts --network coston2
  *
- * See: https://dev.flare.network/fassets/developer-guides/fassets-settings-node
+ * See: https://dev.flare.network/fassets/developer-guides/fassets-settings#typescript
  */
 
 import { Contract, JsonRpcProvider } from "ethers";

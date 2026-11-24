@@ -2,7 +2,7 @@
 
 Complete guide for redeeming FAssets (e.g. FXRP) on the Flare network. Redemption is the process of burning FAssets on Flare in exchange for their equivalent value on the original chain (e.g. XRP on XRPL).
 
-**Source:** [Redeem FAssets](https://dev.flare.network/fassets/developer-guides/fassets-redeem)
+**Source:** [Redeem FXRP](https://dev.flare.network/fassets/developer-guides/fassets-redeem-amount) (the lot-based `fassets-redeem` guide was removed; `redeem(lots)` still exists on-chain but new integrations should use `redeemAmount` / `redeemWithTag`)
 
 ## Prerequisites
 
@@ -141,7 +141,7 @@ AssetManager.redeemAmount(amountUBA, redeemerUnderlyingAddressString, executorAd
 - `RedemptionRequested` — one per agent fulfilling the request (multiple agents may fulfill a single request).
 - `RedemptionAmountIncomplete` — emitted when ticket demand is high and only part of the requested amount could be allocated.
 
-**Developer guide (TypeScript/viem):** [Redeem FXRP by Amount](https://dev.flare.network/fassets/developer-guides/fassets-redeem-amount) — end-to-end example from `flare-viem-starter`: resolve `AssetManagerFXRP` via the contract registry, validate against `minimumRedeemAmountUBA()`, simulate, submit, parse `RedemptionRequested` from receipt logs. Dependencies: `viem`, `@flarenetwork/flare-wagmi-periphery-package`.
+**Developer guide (TypeScript/viem):** [Redeem FXRP — Any amount](https://dev.flare.network/fassets/developer-guides/fassets-redeem-amount) — end-to-end example from `flare-viem-starter`: resolve `AssetManagerFXRP` via the contract registry, validate against `minimumRedeemAmountUBA()`, simulate, submit, parse `RedemptionRequested` from receipt logs. Dependencies: `viem`, `@flarenetwork/flare-wagmi-periphery-package`.
 
 **Skill script (ethers):** [scripts/redeem-fassets-amount.ts](scripts/redeem-fassets-amount.ts) — validates against `minimumRedeemAmountUBA`, approves FXRP, calls `redeemAmount(amountUBA, underlyingAddress, executor)`. Dry-run by default.
 
@@ -173,7 +173,7 @@ If the agent fails to pay, invoke `xrpRedemptionPaymentDefault` to trigger the s
 
 **Guides:**
 - Concept: [FAssets Redemption — Redeem with Tag](https://dev.flare.network/fassets/redemption#redeem-with-tag)
-- Developer guide (TypeScript/viem): [Redeem FXRP with Tag](https://dev.flare.network/fassets/developer-guides/fassets-redeem-with-tag) — end-to-end example from `flare-viem-starter`: resolve `AssetManagerFXRP`, validate against `minimumRedeemAmountUBA()`, simulate, submit, decode `RedemptionWithTagRequested`. Dependencies: `viem`, `@flarenetwork/flare-wagmi-periphery-package`.
+- Developer guide (TypeScript/viem): [Redeem FXRP — XRPL destination tag](https://dev.flare.network/fassets/developer-guides/fassets-redeem-amount#xrpl-destination-tag) — end-to-end example from `flare-viem-starter`: resolve `AssetManagerFXRP`, validate against `minimumRedeemAmountUBA()`, simulate, submit, decode `RedemptionWithTagRequested`. Dependencies: `viem`, `@flarenetwork/flare-wagmi-periphery-package`.
 - **Skill script (ethers):** [scripts/redeem-fassets-with-tag.ts](scripts/redeem-fassets-with-tag.ts) — validates against `minimumRedeemAmountUBA`, approves FXRP, calls `redeemWithTag(amountUBA, underlyingAddress, executor, destinationTag)`. Dry-run by default.
 
 ### Swap and Redeem

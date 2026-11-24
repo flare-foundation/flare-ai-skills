@@ -8,9 +8,9 @@ need to look at what landed after it.
 
 ## Last synced
 
-- **Commit:** `8a0ed6e3a8a09995942b5dfc90e5cd80cb8e1cfe`
-- **Date:** 2026-11-19
-- **Subject:** `Merge branch 'feat/flare-mcp' into 'main'`
+- **Commit:** `d2b627753dc48318124b315d43739c72ff13d21e`
+- **Date:** 2026-11-24
+- **Subject:** `Merge branch 'feat/fassets-improvements' into 'main'`
 
 ## How to sync next time
 
