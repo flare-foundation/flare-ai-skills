@@ -15,7 +15,7 @@ Use these links for general Flare network documentation, tooling, and developer 
 - [Flare for Python](https://dev.flare.network/network/guides/flare-for-python-developers) — web3.py, py-solc-x, async patterns; see also [flare-for-python-guide.md](flare-for-python-guide.md)
 - [Flare for Rust](https://dev.flare.network/network/guides/flare-for-rust-developers) — alloy-rs, sol! macro, deploy; see also [flare-for-rust-guide.md](flare-for-rust-guide.md)
 - [Flare for Go](https://dev.flare.network/network/guides/flare-for-go-developers) — go-ethereum, abigen, deploy; see also [flare-for-go-guide.md](flare-for-go-guide.md)
-- [Flare MCP Server](https://dev.flare.network/network/guides/flare-mcp-server) — `https://mcp.flare.network`: live Flare reads, docs search/fetch, unsigned transaction builders (replaces the Developer Hub MCP server at `dev.flare.network/mcp`)
+- [Flare MCP Server](https://dev.flare.network/network/guides/flare-mcp-server) — `https://mcp.flare.network`: live Flare reads, docs search/fetch, unsigned transaction builders (replaces the Developer Hub MCP server at `dev.flare.network/mcp`). Source: [flare-network-mcp](https://github.com/flare-foundation/flare-network-mcp)
 
 ## Getting Started
 

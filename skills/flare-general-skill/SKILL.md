@@ -314,7 +314,7 @@ Full list with links: [dev.flare.network/network/developer-tools](https://dev.fl
 
 ### Flare MCP Server (AI Agents)
 
-`https://mcp.flare.network` — stateless Streamable HTTP MCP server (`flare-mcp`), no API key. It replaces the docs-only `dev.flare.network/mcp` server; the old guide URL redirects to the new one, and `/.well-known/mcp` now points to `mcp.flare.network` (tools, resources and prompts).
+`https://mcp.flare.network` — stateless Streamable HTTP MCP server (`flare-mcp`), no API key. It replaces the docs-only `dev.flare.network/mcp` server; the old guide URL redirects to the new one, and `/.well-known/mcp` now points to `mcp.flare.network` (tools, resources and prompts). Source: [`flare-foundation/flare-network-mcp`](https://github.com/flare-foundation/flare-network-mcp).
 
 - **Scope:** live chain and protocol reads, Developer Hub `docs_search`/`docs_fetch` (ranked from `llms.txt`, pages fetched as `.md`), and unsigned transaction builders for FTSO, FDC, FAssets, Smart Accounts, FCC (read-only), WNat/delegation/rewards, P-chain, governance and RNG.
 - **Read-only and non-custodial:** `*_build_*` tools return an unsigned tx (`to`, `data`, `value`), a summary, and an `eth_call` simulation (pass `from` to simulate as a wallet). The server never signs or broadcasts. XRPL mint and Smart Account tools return destination, amount and memo to sign in an XRPL wallet. Do not set a destination tag unless the tool says to.
