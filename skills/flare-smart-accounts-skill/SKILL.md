@@ -29,11 +29,15 @@ Each XRPL address receives a unique smart account on Flare that only that addres
 - **Operator-managed gas:** A relayer service handles transaction execution on Flare
 - **Proof-based security:** Uses Flare Data Connector (FDC) for payment attestation and verification
 
+> **XRPL account flags:** the user's XRPL address must have **no** [account flags](https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/accountroot#accountroot-flags) set. Redeemed XRP is sent back to that address, and a flag that blocks incoming payments (e.g. require-destination-tag, deposit authorization) can stop it from arriving. Check this before minting or redeeming.
+
 ## How It Works
 
 Flare Smart Accounts support two complementary flows:
 
 ### Proof-based flow (payment reference)
+
+> **Verify before use.** The Developer Hub still documents this flow, but on 2026-12-16 the deployed `MasterAccountController` on Flare and Coston2 no longer exposed `executeInstruction`, `reserveCollateral`, `executeDepositAfterMinting`, `getInstructionFee`, `getAgentVaults`, or `getXrplProviderWallets` (calls revert `FunctionNotFound`). Do not send XRP to an operator address unless you have confirmed the operator still processes payment references. Use the direct-minting (memo) flow with a [custom instruction](#custom-instructions--deep-dive) instead. This applies to the payment-reference instructions (`0x0_`, `0x1_`, `0x2_`) and to the CLI commands that send them.
 
 1. **XRPL Instruction:** User sends a `Payment` to the operator's XRPL address, encoding a 32-byte instruction as the payment reference in the memo field.
 2. **Proof Generation:** The operator requests a `Payment` attestation from the FDC.
@@ -47,7 +51,7 @@ The contract verifies the proof, retrieves (or creates) the user's smart account
 2. An executor calls `executeDirectMinting`; the FAssets `AssetManager` mints FXRP to `MasterAccountController` and calls back into `handleMintedFAssets`.
 3. `MasterAccountController` routes FAssets to the user's `PersonalAccount`, optionally pays an executor fee, and dispatches any memo instruction (see [Memo Opcodes](#memo-opcodes-direct-minting-flow)).
 
-> **Minting is FAssets minting, not a CRT instruction.** User minting of FXRP no longer uses a Smart Accounts collateral-reservation (CRT) instruction. To mint, send an XRPL `Payment` to the Core Vault with a memo or destination tag as described in [FAssets minting](https://dev.flare.network/fassets/minting). The legacy CRT instructions (`0x00`, `0x10`, `0x20` below) and their CLI encoders may still exist in older tooling but are **not** the recommended mint path. For mint-and-action in one payment, use a [memo-field custom instruction](https://dev.flare.network/smart-accounts/memo-field-custom-instruction).
+> **Minting is FAssets minting, not a CRT instruction.** User minting of FXRP no longer uses a Smart Accounts collateral-reservation (CRT) instruction. To mint, send an XRPL `Payment` to the Core Vault with a memo or destination tag as described in [FAssets minting](https://dev.flare.network/fassets/minting). The legacy CRT instructions (`0x00`, `0x10`, `0x20` below) are deprecated and will be **removed at the end of 2026**. They and their CLI encoders may still exist in older tooling but are **not** the recommended mint path. For mint-and-action in one payment, use a [memo-field custom instruction](https://dev.flare.network/smart-accounts/memo-field-custom-instruction).
 
 > **Important:** XRPL transactions targeting smart accounts must **not** use a destination tag. A destination tag forces FAssets direct minting to credit the tag-holder instead of the smart account.
 
@@ -66,7 +70,7 @@ All instructions follow this structure:
 
 ### FXRP Instructions (Type `0x0_`)
 
-#### `0x00` — Collateral Reservation _(legacy CRT)_
+#### `0x00` — Collateral Reservation _(legacy CRT, removed at the end of 2026)_
 Reserve collateral for minting FXRP. **Legacy:** prefer [FAssets minting](https://dev.flare.network/fassets/minting) (XRPL payment to the Core Vault). Documented here for older tooling and historical integrations.
 
 | Bytes | Field | Description |
@@ -99,7 +103,7 @@ Transfer FXRP to a Flare address.
 - Recipient: `0xf5488132432118596fa13800b68df4c0ff25131d`
 
 #### `0x02` — Redeem FXRP
-Redeem FXRP back to XRP on XRPL.
+Redeem FXRP back to XRP on XRPL. The XRP goes to the user's XRPL address, which must have no account flags or it may not arrive.
 
 | Bytes | Field | Description |
 |-------|-------|-------------|
@@ -112,7 +116,7 @@ Redeem FXRP back to XRP on XRPL.
 
 Firelight is a vault protocol for stXRP yield.
 
-#### `0x10` — Collateral Reservation + Deposit _(legacy CRT)_
+#### `0x10` — Collateral Reservation + Deposit _(legacy CRT, removed at the end of 2026)_
 Combined mint FXRP and deposit to Firelight vault. **Legacy:** prefer [FAssets minting](https://dev.flare.network/fassets/minting) then the `0x11` deposit instruction, or a [memo-field custom instruction](https://dev.flare.network/smart-accounts/memo-field-custom-instruction) for mint-and-deposit in one payment.
 
 | Bytes | Field | Description |
@@ -164,7 +168,7 @@ Complete pending withdrawal from Firelight vault.
 
 Upshift is another vault protocol with time-locked withdrawals.
 
-#### `0x20` — Collateral Reservation + Deposit _(legacy CRT)_
+#### `0x20` — Collateral Reservation + Deposit _(legacy CRT, removed at the end of 2026)_
 Combined mint FXRP and deposit to Upshift vault. **Legacy:** prefer [FAssets minting](https://dev.flare.network/fassets/minting) then the `0x21` deposit instruction, or a [memo-field custom instruction](https://dev.flare.network/smart-accounts/memo-field-custom-instruction) for mint-and-deposit in one payment.
 
 | Bytes | Field | Description |
@@ -589,14 +593,14 @@ The `MasterAccountController` is the central contract for smart accounts.
 | Function | Purpose |
 |----------|---------|
 | `getPersonalAccount(xrplAddress)` | Get user's smart account address on Flare (deterministic; works before deployment) |
-| `getXrplProviderWallets()` | Get operator XRPL addresses for payments |
 | `getVaults()` | List registered vault addresses and types |
-| `getAgentVaults()` | List FAssets agent vaults |
+| `getAgentVaults()` | List FAssets agent vaults _(documented, not on the deployed contract — see [note](#proof-based-flow-payment-reference))_ |
 | `getNonce(personalAccount)` | Get current memo-instruction nonce; `PackedUserOperation.nonce` must match this |
 | `getExecutor(personalAccount)` | Get pinned executor for personal account (`address(0)` = no pin) |
-| `executeInstruction(proof, xrplAddress)` | Execute a proof-based instruction |
-| `reserveCollateral(xrplAddress, paymentRef, txId)` | _(legacy CRT)_ Reserve collateral (no FDC proof needed at this stage). User minting now uses [FAssets minting](https://dev.flare.network/fassets/minting) (`executeDirectMinting`), not this path |
-| `executeDepositAfterMinting(reservationId, proof, xrplAddress)` | _(legacy CRT)_ Second leg of collateral-reservation-and-deposit after minting |
+| `executeInstruction(proof, xrplAddress)` | Execute a proof-based instruction _(documented, not on the deployed contract — see [note](#proof-based-flow-payment-reference))_ |
+| `reserveCollateral(xrplAddress, paymentRef, txId)` | _(legacy CRT, removed at the end of 2026)_ Reserve collateral (no FDC proof needed at this stage). User minting now uses [FAssets minting](https://dev.flare.network/fassets/minting) (`executeDirectMinting`), not this path |
+| `executeDepositAfterMinting(reservationId, proof, xrplAddress)` | _(legacy CRT, removed at the end of 2026)_ Second leg of collateral-reservation-and-deposit after minting |
+| `AssetManagerFXRP.directMintingPaymentAddress()` | _(on the FAssets `AssetManager`, not this contract)_ XRPL address that receives the `Payment` for a smart account instruction. Replaces `getXrplProviderWallets()`, which was removed |
 | `handleMintedFAssets(...)` | Called by AssetManager when FXRP is direct-minted into a personal account |
 
 ## TypeScript Integration (Viem)
@@ -626,12 +630,12 @@ const personalAccount = await publicClient.readContract({
   args: [xrplAddress],
 });
 
-// Get operator XRPL addresses
-const operatorAddresses = await publicClient.readContract({
-  address: MASTER_ACCOUNT_CONTROLLER_ADDRESS,
-  abi: masterAccountControllerAbi,
-  functionName: "getXrplProviderWallets",
-  args: [],
+// Get the XRPL address that receives smart account payments.
+// assetManagerAddress: resolve "AssetManagerFXRP" from the FlareContractRegistry
+const paymentAddress = await publicClient.readContract({
+  address: assetManagerAddress,
+  abi: iAssetManagerAbi,
+  functionName: "directMintingPaymentAddress",
 });
 
 // Get registered vaults
@@ -654,17 +658,23 @@ const fxrpBalance = await publicClient.readContract({
 ### Send XRPL Payment with Instruction
 
 ```typescript
-import { Client, Wallet } from "xrpl";
+import { xrpToDrops } from "xrpl";
 
-async function sendInstruction(encodedInstruction: `0x${string}`) {
-  const operatorAddress = (await getOperatorXrplAddresses())[0];
-  const instructionFee = await getInstructionFee(encodedInstruction);
+// memoData: a direct-minting memo (0xFE / 0xFF / 0xE0 / ...), not a 32-byte payment reference.
+// paymentAmountXrp: net mint + minting fee + executor fee (computeDirectMintingPaymentAmountXrp).
+// Never set a DestinationTag.
+async function sendInstruction(
+  memoData: `0x${string}`,
+  paymentAmountXrp: number,
+) {
+  const paymentAddress = await getDirectMintingPaymentAddress();
 
   const payment = {
     TransactionType: "Payment",
-    Destination: operatorAddress,
-    Amount: instructionFee,
-    Memos: [{ Memo: { MemoData: encodedInstruction.slice(2) } }],
+    Account: xrplWallet.address,
+    Destination: paymentAddress,
+    Amount: xrpToDrops(paymentAmountXrp),
+    Memos: [{ Memo: { MemoData: memoData.slice(2).toUpperCase() } }],
   };
 
   return await xrplClient.submitAndWait(payment, { wallet: xrplWallet });

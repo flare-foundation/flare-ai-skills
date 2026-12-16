@@ -29,7 +29,7 @@ All transaction signing, key management, attestation, and on-chain execution hap
 
 Use FCC when an application needs **confidential state, secret-holding, or off-chain compute whose integrity is provable on-chain** — e.g. fetching Web2 APIs and signing the answer (the replacement for the deprecated FDC `Web2Json`), sealed-bid auctions, holding API keys, or signing transactions on other chains with TEE-held keys.
 
-FCC is in the **final stages of development**. Contracts are live on **Coston2**, **Coston**, and **Songbird**; the guides target **Coston2** — expect interfaces to change. For the mechanism in depth, see the [FCC whitepaper](https://dev.flare.network/pdf/whitepapers/20260706-FlareConfidentialCompute.pdf).
+FCC is **live** on **Flare Mainnet**, **Coston2**, **Coston**, and **Songbird**. The guides target **Coston2**, so start there; the scaffold and `fce` are still evolving. For the mechanism in depth, see the [FCC whitepaper](https://dev.flare.network/pdf/whitepapers/20260706-FlareConfidentialCompute.pdf).
 
 **Tooling (Go only):**
 - **[`flare-foundation/fce-go-scaffold`](https://github.com/flare-foundation/fce-go-scaffold)** — fork this. `template/` is your extension; `examples/external-api`, `examples/direct`, `examples/wallets` are worked examples. The shared Go library (`pkg/extension`, `pkg/payload`) and the Solidity `ExtensionBase` (`sol/`) handle HTTP wiring to `tee-node`, strict decoding, TEE-key calls, fees, and TEE-signature checks.

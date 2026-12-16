@@ -4,7 +4,7 @@ Use these links for official docs, source repositories, contract surfaces, and t
 
 ## Flare Developer Hub (FCC)
 
-- [FCC Overview](https://dev.flare.network/fcc/overview) — Architecture, instructions vs direct actions, Flare Compute Extensions, Protocol Managed Wallets, TEE-based FDC. FCC is in the final stages of development, available on Coston2, Coston, and Songbird today, and coming to other Flare networks soon.
+- [FCC Overview](https://dev.flare.network/fcc/overview) — Architecture, instructions vs direct actions, Flare Compute Extensions, Protocol Managed Wallets, TEE-based FDC. FCC is live on Flare Mainnet, Coston2, Coston, and Songbird.
 - [TEE Public and Private Keys](https://dev.flare.network/fcc/tee-keys) — The per-machine identity keypair, ECDSA (sign/verify) vs ECIES (encrypt/decrypt), and decrypting inside the enclave through the sign port.
 - [Data Providers and Cosigners](https://dev.flare.network/fcc/data-providers) — How instructions are relayed and signed by the Flare Systems Protocol data-provider set (>50% signing weight) before a TEE executes, and the cosigner gate for sensitive operations.
 - [Instruction Fees](https://dev.flare.network/fcc/instruction-fees) — Protocol fee (per operation pair, per TEE) vs project fee (`setProjectFee`, once per instruction), `quoteFee(opType, opCommand)`, `InsufficientFee` vs `FeeTooLow`.
@@ -60,6 +60,7 @@ Use these links for official docs, source repositories, contract surfaces, and t
 
 - **Coston2** (Flare testnet, used by all guides): RPC `https://coston2-api.flare.network/ext/C/rpc`, chain ID `114`, faucet `https://faucet.flare.network/coston2`
 - **Coston** (Songbird testnet): RPC `https://coston-api.flare.network/ext/C/rpc`, faucet `https://faucet.flare.network/coston`
+- **Flare Mainnet** and **Songbird** are also live; resolve `FlareTeeManager` from the contract registry on each network
 - See the [flare-general skill](../flare-general-skill/SKILL.md) and [Flare Developer Hub](https://dev.flare.network/) for the full network table.
 
 ## Key Operational Values

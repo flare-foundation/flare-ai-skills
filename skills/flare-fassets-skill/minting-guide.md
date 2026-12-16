@@ -1,6 +1,6 @@
 # FAssets Minting Guide (legacy collateral-reservation flow)
 
-> **Archived.** This guide documents the **legacy collateral-reservation** minting flow (`reserveCollateral` → agent payment → `executeMinting`). The standard FXRP minting path is now a single XRPL payment to the Core Vault — see [direct-minting-guide.md](direct-minting-guide.md) and the [Mint FXRP](https://dev.flare.network/fassets/developer-guides/fassets-mint) developer guide. This page is kept for reference and historical integrations.
+> **Archived and deprecated — will be removed at the end of 2026.** This guide documents the **legacy collateral-reservation** minting flow (`reserveCollateral` → agent payment → `executeMinting`). The standard FXRP minting path is now a single XRPL payment to the Core Vault — see [direct-minting-guide.md](direct-minting-guide.md) and the [Mint FXRP](https://dev.flare.network/fassets/developer-guides/fassets-mint) developer guide. This page is kept for reference and historical integrations.
 
 Complete guide for the legacy collateral-reservation minting of FAssets (e.g. FXRP) on the Flare network. Minting wraps underlying tokens like XRP into ERC-20 FAssets for use within Flare's DeFi ecosystem.
 

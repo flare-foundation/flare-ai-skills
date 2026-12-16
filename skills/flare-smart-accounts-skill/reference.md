@@ -18,7 +18,7 @@ Use these when you need detailed specs, contract ABIs, or step-by-step developer
 
 ## Developer Guides — TypeScript + Viem
 
-- [State Lookup](https://dev.flare.network/smart-accounts/guides/typescript-viem/state-lookup-ts) — Reading smart account state from Flare chain
+- [State Lookup](https://dev.flare.network/smart-accounts/guides/typescript-viem/state-lookup-ts) — Reading smart account state from Flare chain: personal account, vaults, balances, and the XRPL payment address (`directMintingPaymentAddress` on `AssetManagerFXRP`, replacing `getXrplProviderWallets`)
 - [Custom Instruction](https://dev.flare.network/smart-accounts/guides/typescript-viem/custom-instruction-ts) — Hash-based custom instruction (`0xFE`) using Viem
 - [Memo Field Custom Instruction](https://dev.flare.network/smart-accounts/guides/typescript-viem/memo-field-custom-instruction-ts) — Inline custom instruction (`0xFF`) using Viem
 - [Cross-Chain Mint](https://dev.flare.network/smart-accounts/guides/typescript-viem/cross-chain-mint-ts) — Mint FXRP from XRP and bridge to Sepolia via LayerZero in a single XRPL payment using the `0xFE` Custom Instruction; the batch calls the FXRP OFT Adapter directly (no bridge shim contract)
@@ -49,7 +49,7 @@ Use these when you need detailed specs, contract ABIs, or step-by-step developer
 
 ## Contract Interfaces
 
-- [IMasterAccountController](https://dev.flare.network/smart-accounts/reference/IMasterAccountController) — Central contract: `getPersonalAccount`, `getNonce`, `getExecutor`, `executeInstruction`, `reserveCollateral`, `handleMintedFAssets`; events `UserOperationExecuted`, `IgnoreMemoSet` (emitted by the `0xE0` skip-memo recovery flow), `NonceIncreased` (emitted by the `0xE1` fast-forward-nonce flow); errors `InvalidSender`/`InvalidNonce`/`InvalidMemoData`/`InvalidInstructionId`/`WrongExecutor`/`InvalidNonceIncrease`
+- [IMasterAccountController](https://dev.flare.network/smart-accounts/reference/IMasterAccountController) — Central contract: `getPersonalAccount`, `getNonce`, `getExecutor`, `executeInstruction`, `reserveCollateral` (deprecated, removed at the end of 2026), `handleMintedFAssets`; events `UserOperationExecuted`, `IgnoreMemoSet` (emitted by the `0xE0` skip-memo recovery flow), `NonceIncreased` (emitted by the `0xE1` fast-forward-nonce flow); errors `InvalidSender`/`InvalidNonce`/`InvalidMemoData`/`InvalidInstructionId`/`WrongExecutor`/`InvalidNonceIncrease`
 - [IPersonalAccount](https://dev.flare.network/smart-accounts/reference/IPersonalAccount) — `executeUserOp(Call[])`, `Call` struct, `CallFailed` error
 - [IAssetManager](https://dev.flare.network/fassets/reference/IAssetManager) — FAssets asset manager interface; includes `executeDirectMinting` and `executeDirectMintingWithData`
 

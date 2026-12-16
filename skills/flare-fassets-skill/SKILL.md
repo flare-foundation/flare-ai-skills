@@ -85,6 +85,7 @@ FXRP is also deployed as a LayerZero **Omnichain Fungible Token (OFT)**, letting
   - **Token fee** (FXRP, deducted from the amount): `defaultFeeBps()`, overridden per destination by `feeBps(dstEid)` → `FeeConfig { uint16 feeBps; bool enabled; }` (`enabled` with `0` = explicit zero). `BPS_DENOMINATOR = 10_000`; `getFee(dstEid, amountLD)` = `amount * bps / 10_000` (sub-unit fees round to 0). `quoteOFT(sendParam)` returns `(oftLimit, oftFeeDetails, oftReceipt)` — fee shows as a single `"Flare system fee"` line (BPS fee + de-dust remainder); empty when sent == received. Accrued fees: `feeBalance()` (owner `withdrawFees`).
   - **Message fee** (native FLR/C2FLR, `msg.value`): `quoteSend(sendParam, false)` → `MessagingFee { nativeFee, lzTokenFee }`; `nativeFee` = executor + DVN (+ treasury, currently 0) fees and already includes the DVN fee. Plain 40-byte payload, so fee is independent of amount; compose paths (e.g. continuing to HyperCore) cost more. Quote in the same flow as `send` — it moves with destination gas and DVN price feeds. Mainnet routes use 20 confirmations / 130k `lzReceive` gas with 4 required DVNs (Ethereum ≈ 235 FLR, Katana ≈ 35 FLR at doc time); Coston2 uses 2 confirmations / 100k gas, 1 DVN (LayerZero Labs). Those gas figures are the route's **enforced** `lzReceive` limit (130,000 Flare→Ethereum, 100,000 Coston2→Sepolia). Leave `extraOptions` as `0x` on a plain transfer: empty is valid, and the adapter merges the enforced options into the quote. Any `lzReceive` gas you put in `extraOptions` is **added** to that limit, and `quoteSend` prices the sum.
 - **Transfer limits (not the AssetManager minting rate limits):** independent per-EID sliding windows — **outgoing** (per `dstEid`, on the source contract) and **incoming** (per `srcEid`, on the destination contract); directions don't refill each other. Preflight with `getAmountCanBeSent(dstEid)` on the source and `getAmountCanBeReceived(srcEid)` on the destination — both return `(consumedAfterDecay, remaining)` and apply decay (`limit/window` per second) and default fallback. Raw `outgoingRateLimit`/`incomingRateLimit` return stored `RateLimit` with `window == 0` meaning **use `default*RateLimit()`**, not unlimited; per-eid and default both `window == 0` → disabled (`type(uint256).max`); `window > 0, limit == 0` → blocked. `quoteOFT` also exposes `oftLimit.maxAmountLD = min(amountCanBeSent, totalSupply)`. Over-cap sends/credits revert with argument-less custom error `RateLimitExceeded()` — rejected outright, no event, no delay (unlike minting rate limits). These view functions are not in `@flarenetwork/flare-periphery-contracts`; inline the ABI.
+- **Configured limits (snapshot 2026-12-11; governance can change them, so read live values before sending):** all windows are 3600s. Mainnet default on the Flare adapter and every `FXRPOFT` (HyperEVM, Ethereum, Base, BNB Smart Chain, Monad, Katana): 4,000,000 FXRP outgoing and incoming. Flare ↔ Ethereum has a per-EID override of 20,000,000 FXRP in both directions on both contracts; every other pathway, including Ethereum to the other chains, uses the default. Testnet default (Coston2 adapter, Sepolia and Hyperliquid testnet `FXRPOFT`): 1,000,000 outgoing, 1,500,000 incoming, no overrides. See [Configured Limits](https://dev.flare.network/fxrp/oft/fxrp-oft-transfer-limits#configured-limits).
 - **Discovery:** `peers(eid)` returns the wired peer or `bytes32(0)`; `token()` is inner FXRP on the adapter, the OFT itself on `FXRPOFT`.
 
 **Guide:** [FXRP Omnichain Fungible Token (OFT)](https://dev.flare.network/fxrp/oft) · [FXRP OFT Adapter](https://dev.flare.network/fxrp/oft/fxrp-oft-adapter) · [OFT Fees](https://dev.flare.network/fxrp/oft/fxrp-oft-fees) · [Check OFT Transfer Limits](https://dev.flare.network/fxrp/oft/fxrp-oft-transfer-limits) · [FAssetOFTAdapter reference](https://dev.flare.network/fxrp/oft/reference/FAssetOFTAdapter)
@@ -103,7 +104,7 @@ FXRP is also deployed as a LayerZero **Omnichain Fungible Token (OFT)**, letting
 
 ### Minting (Core Vault, XRP)
 
-> **Minting model change:** The standard FXRP minting path is now a **single XRPL payment to the Core Vault** (what was previously called "direct minting"). The older collateral-reservation flow (reserve collateral → pay agent → `executeMinting`) is **archived/legacy** — see [Standard Minting (legacy)](#standard-minting-legacy) below and the [Standard Minting (Archived)](https://dev.flare.network/fassets/standard-minting) reference.
+> **Minting model change:** The standard FXRP minting path is now a **single XRPL payment to the Core Vault** (what was previously called "direct minting"). The older collateral-reservation flow (reserve collateral → pay agent → `executeMinting`) is **archived/legacy** and will be removed at the end of 2026 — see [Standard Minting (legacy)](#standard-minting-legacy) below and the [Standard Minting (Archived)](https://dev.flare.network/fassets/standard-minting) reference.
 
 Minting requires only a **single XRPL payment** to the Core Vault address. No collateral reservation step is needed.
 
@@ -223,7 +224,7 @@ Watch for `DirectMintingDelayed` (hourly/daily) or `LargeDirectMintingDelayed` (
 
 ### Standard Minting (legacy)
 
-> **Archived.** The collateral-reservation flow below is the **legacy** minting path, kept for reference and historical integrations. New integrations should use [Minting via Core Vault](#minting-via-core-vault-xrp-only) above. See the [Standard Minting (Archived)](https://dev.flare.network/fassets/standard-minting) reference. `reserveCollateral` / `executeMinting` remain on the `AssetManager` interface.
+> **Archived and deprecated — will be removed at the end of 2026.** The collateral-reservation flow below is the **legacy** minting path, kept for historical integrations only. New integrations should use [Minting via Core Vault](#minting-via-core-vault-xrp-only) above. See the [Standard Minting (Archived)](https://dev.flare.network/fassets/standard-minting) reference. Deprecated on `AssetManager`: `collateralReservationFee`, `collateralReservationInfo`, `reserveCollateral`, `executeMinting`. Deprecated events: `CollateralReserved`, `CollateralReservationRejected`, `CollateralReservationCancelled`, `CollateralReservationDeleted`, `MintingExecuted`, `MintingPaymentDefault` (Core Vault mints emit `DirectMinting*` events instead).
 
 1. **Reserve collateral:** Call `reserveCollateral(agentVault, lots, feeBIPS, executor)` on AssetManager.
 
@@ -315,7 +316,7 @@ FXRP supports **gasless (meta-transaction) transfers** via EIP-712 signed paymen
 
 ## IAssetManager — Key API Groups
 
-**Information:** `getSettings()`, `getAgentInfo(agentVault)`, `getCollateralTypes()`, `collateralReservationFee(lots)`, `collateralReservationInfo(collateralReservationId)`, `fAsset()`
+**Information:** `getSettings()`, `getAgentInfo(agentVault)`, `getCollateralTypes()`, `fAsset()`; deprecated: `collateralReservationFee(lots)`, `collateralReservationInfo(collateralReservationId)`
 
 **Direct Minting Settings:** `directMintingPaymentAddress()`, `getDirectMintingMinimumFeeUBA()`, `getDirectMintingFeeBIPS()`, `getDirectMintingExecutorFeeUBA()`, `getDirectMintingOthersCanExecuteAfterSeconds()`, `getDirectMintingHourlyLimitUBA()`, `getDirectMintingDailyLimitUBA()`, `getDirectMintingLargeMintingThresholdUBA()`, `getDirectMintingLargeMintingDelaySeconds()`, `getDirectMintingFeeReceiver()`
 
@@ -327,7 +328,7 @@ FXRP supports **gasless (meta-transaction) transfers** via EIP-712 signed paymen
 
 **Redemption Queue:** `redemptionQueue(firstRedemptionTicketId, pageSize)`, `agentRedemptionQueue(agentVault, firstRedemptionTicketId, pageSize)`
 
-**Collateral Reservation & Minting Execution:** `reserveCollateral(agentVault, lots, maxFeeBIPS, executor)`, `executeMinting(IPayment.Proof proof, collateralReservationId)`, `executeDirectMinting(IXRPPayment.Proof proof)`, `executeDirectMintingWithData(IXRPPayment.Proof proof, bytes data)` (for smart-account custom instructions; `data` = ABI-encoded `PackedUserOperation`; only valid for smart-account targets)
+**Minting Execution:** `executeDirectMinting(IXRPPayment.Proof proof)`, `executeDirectMintingWithData(IXRPPayment.Proof proof, bytes data)` (for smart-account custom instructions; `data` = ABI-encoded `PackedUserOperation`; only valid for smart-account targets); deprecated, removed at the end of 2026: `reserveCollateral(agentVault, lots, maxFeeBIPS, executor)`, `executeMinting(IPayment.Proof proof, collateralReservationId)`
 
 **Core Vault:** `getCoreVaultManager()`, `getCoreVaultDonationTag()`, `getCoreVaultMinimumAmountLeftBIPS()`, `getCoreVaultTransferTimeExtensionSeconds()`, `getCoreVaultTransferFeeBIPS()`, `getCoreVaultMinimumRedeemLots()`, `getCoreVaultRedemptionFeeBIPS()`
 
